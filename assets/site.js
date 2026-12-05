@@ -261,7 +261,7 @@
     return {
       x: rand(0, W), y: y, vy: rand(17, 46), vx: rand(-7.5, 7.5), ph: rand(0, TAU),
       size: rand(2.6, 6.4), rot: rand(0, TAU), vr: rand(-.45, .45),
-      star: Math.random() < .45, tone: Math.random()
+      star: Math.random() < .6, tone: Math.random()
     };
   }
   function shape(x, y, size, rot, star, color) {
@@ -271,12 +271,26 @@
     ctx.fillStyle = color;
     ctx.beginPath();
     if (star) {
-      for (var i = 0; i < 8; i++) {
-        var rad = i % 2 ? size * .38 : size * 1.35, an = i * Math.PI / 4;
-        if (i) ctx.lineTo(Math.cos(an) * rad, Math.sin(an) * rad);
-        else ctx.moveTo(Math.cos(an) * rad, Math.sin(an) * rad);
+      // 눈송이: 가지 여섯 개. 큰 것만 가지마다 작은 곁가지를 단다.
+      var R = size * 1.55, twig = size > 3.6;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(.9, size * .2);
+      ctx.lineCap = 'round';
+      for (var i = 0; i < 6; i++) {
+        var an = i * Math.PI / 3, cx = Math.cos(an), cy = Math.sin(an);
+        ctx.moveTo(-cx * R * .12, -cy * R * .12);
+        ctx.lineTo(cx * R, cy * R);
+        if (twig) {
+          for (var s = -1; s <= 1; s += 2) {
+            var a2 = an + s * Math.PI / 3.4;
+            ctx.moveTo(cx * R * .56, cy * R * .56);
+            ctx.lineTo(cx * R * .56 + Math.cos(a2) * R * .34, cy * R * .56 + Math.sin(a2) * R * .34);
+          }
+        }
       }
-      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+      return;
     } else {
       ctx.moveTo(0, -size * 1.25);
       ctx.quadraticCurveTo(size * .85, -size * .2, 0, size * 1.25);
@@ -285,7 +299,9 @@
     ctx.fill();
     ctx.restore();
   }
-  function toneColor(t) {
+  function toneColor(t, star) {
+    // 눈송이는 선이 가늘어서 조금 진한 파랑·흰색만 쓴다(분홍은 꽃잎에만).
+    if (star) return t < .6 ? 'rgba(112,168,234,.7)' : 'rgba(255,255,255,.95)';
     return t < .35 ? 'rgba(130,180,238,.52)' : t < .52 ? 'rgba(236,192,212,.48)' : 'rgba(255,255,255,.85)';
   }
 
@@ -339,7 +355,7 @@
         motes[i] = newMote(rand(-55, -15));
         continue;
       }
-      shape(o.x, o.y, o.size, o.rot, o.star, toneColor(o.tone));
+      shape(o.x, o.y, o.size, o.rot, o.star, toneColor(o.tone, o.star));
     }
     if (show > .02) drawDrift(show);
 
